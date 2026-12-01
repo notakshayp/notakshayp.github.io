@@ -65,11 +65,12 @@ export function startButterflies(canvas, frontCanvas) {
       nextWander: 0,
       zoomStart: 0, zoomUntil: 0, zoomX: 0, zoomY: 0,
       vx: 0, vy: 0, angle: i * 2.39996, phase: Math.random() * TAU,
-      flapPhase: Math.random() * TAU, flapRate: 7 + Math.random() * 7,
+      flapPhase: Math.random() * TAU, flapRate: 6 + Math.random() * 4,
       rhythmRate: .35 + Math.random() * .7, wingDepth: .65 + Math.random() * .3,
-      nextGlide: 2 + Math.random() * 8, glideStart: 0, glideUntil: 0,
+      nextGlide: 1 + Math.random() * 4,
+      swayRate: .6 + Math.random() * .5, swayPhase: Math.random() * TAU, glideStart: 0, glideUntil: 0,
       radius: 95 + (i % 4) * 27, speed: .35 + Math.random() * .4,
-      direction: i % 2 ? 1 : -1, size: i === 0 ? (smallDevice ? 22 : 28) : i === 1 ? (smallDevice ? 16 : 20) : 8 + Math.random() * 4,
+      direction: i % 2 ? 1 : -1, size: i === 0 ? (smallDevice ? 15 : 19) : i === 1 ? (smallDevice ? 11 : 14) : 5.5 + Math.random() * 2.5,
       opacity: i === 0 ? .48 : i === 1 ? .36 : .85,
       color: i < 2 ? palettes[5] : palettes[(i-2) % 5],
       bodyColor: i < 2 ? bodyColors[5] : bodyColors[(i-2) % 5],
@@ -414,12 +415,15 @@ export function startButterflies(canvas, frontCanvas) {
         const desiredSpeed = Math.hypot(desiredX,desiredY);
         const desiredLimit = (following ? 115 : b.role === 'shy' ? 210 : 145) + 250 * zoom;
         if (desiredSpeed > desiredLimit) { desiredX *= desiredLimit/desiredSpeed; desiredY *= desiredLimit/desiredSpeed; }
-        const response = following ? 2.4 : 3.5;
-        let ax = (desiredX - b.vx) * (response + 4 * zoom);
-        let ay = (desiredY - b.vy) * (response + 4 * zoom);
-        ax += Math.sin(now * 3 + b.phase) * 35;
-        ay += Math.cos(now * 2.5 + b.phase) * 35;
-        if (now < b.fleeUntil) { ax += b.fleeX * 1200; ay += b.fleeY * 1200; }
+        // A softer steering response lets paths bend in long curves instead of snapping.
+        const response = following ? 1.5 : 2.1;
+        let ax = (desiredX - b.vx) * (response + 2.5 * zoom);
+        let ay = (desiredY - b.vy) * (response + 2.5 * zoom);
+        // Lazy side-to-side meander across the direction of travel, instead of jitter.
+        const travelSpeed = Math.max(1, Math.hypot(b.vx, b.vy));
+        const sway = (Math.sin(now * b.swayRate + b.swayPhase) + .4 * Math.sin(now * b.swayRate * 2.3 + b.phase)) * 55;
+        ax += -b.vy / travelSpeed * sway; ay += b.vx / travelSpeed * sway;
+        if (now < b.fleeUntil) { ax += b.fleeX * 750; ay += b.fleeY * 750; }
         const damping = Math.exp(-.8 * dt);
         b.vx = (b.vx + ax * dt) * damping; b.vy = (b.vy + ay * dt) * damping;
         const speed = Math.hypot(b.vx, b.vy), limit = now < b.fleeUntil ? 360 : 220 + 200 * zoom;
@@ -427,7 +431,7 @@ export function startButterflies(canvas, frontCanvas) {
         b.x += b.vx * dt; b.y += b.vy * dt;
         // No collision snapping: positions always follow their continuous velocity.
         const heading = Math.atan2(b.vy, b.vx) + Math.PI / 2;
-        b.heading += Math.atan2(Math.sin(heading - b.heading), Math.cos(heading - b.heading)) * Math.min(1, dt * 5);
+        b.heading += Math.atan2(Math.sin(heading - b.heading), Math.cos(heading - b.heading)) * Math.min(1, dt * 3);
         const screenX = b.x-(b.role==='hero'?scrollX:0), screenY = b.y-(b.role==='hero'?scrollY:0);
         ctx = b.front ? frontCtx : backCtx;
         ctx.save(); ctx.translate(screenX,screenY); ctx.rotate(b.heading);
@@ -435,7 +439,7 @@ export function startButterflies(canvas, frontCanvas) {
         const fleeing = now < b.fleeUntil;
         if (now > b.nextGlide && !fleeing && !zooming) {
           b.glideStart = now; b.glideUntil = now + .35 + Math.random() * .65;
-          b.nextGlide = b.glideUntil + 3 + Math.random() * 7;
+          b.nextGlide = b.glideUntil + 1.5 + Math.random() * 3.5;
         }
         const rhythm = 1 + .16 * Math.sin(now * b.rhythmRate + b.phase)
           + .06 * Math.sin(now * 2.1 + b.phase * 2);
@@ -446,7 +450,7 @@ export function startButterflies(canvas, frontCanvas) {
         // Unequal opening/closing speeds, with occasional open-wing glides.
         const flapping = .42 + b.wingDepth * .58 * Math.pow(beat, .7);
         const glideBlend = !fleeing && !zooming && now < b.glideUntil ? Math.min(1,
-          (now - b.glideStart) / .16, (b.glideUntil - now) / .16) : 0;
+          (now - b.glideStart) / .25, (b.glideUntil - now) / .25) : 0;
         const fold = flapping * (1 - glideBlend) + .88 * glideBlend;
         const asymmetry = .025 * Math.sin(now * 1.5 + b.phase);
         wing(-1, b.size, b.color, fold * (1 + asymmetry), b.shape);

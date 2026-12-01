@@ -1,19 +1,19 @@
 "use client"
 
 import { useTheme } from "../contexts/ThemeContext"
-import { Sun, Moon } from "lucide-react"
 
 export const ThemeToggle: React.FC = () => {
-  const { theme, toggleTheme } = useTheme()
+  const { theme, setPreference } = useTheme()
+  const next = theme === "dark" ? "light" : "dark"
 
   return (
     <button
-      onClick={toggleTheme}
-      className="theme-toggle"
-      aria-label={`Switch to ${theme === "light" ? "night" : "day"} mode`}
-      title={theme === "light" ? "Let the fireflies out" : "Back to daylight"}
+      onClick={() => setPreference(next)}
+      className="theme-text-toggle"
+      aria-label={`Switch to ${next} mode (currently ${theme})`}
+      title={`Switch to ${next}`}
     >
-      {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
+      {theme}
     </button>
   )
 }

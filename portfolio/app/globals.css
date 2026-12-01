@@ -161,6 +161,8 @@
 .tool-chip.brushed svg{color:var(--brush);opacity:1;transition-duration:.35s}
 .tool-chip:hover svg{color:var(--accent);opacity:1;transition-duration:.3s}
 @media(max-width:760px){.tool-chip svg{width:18px;height:18px}}
+.tool-head{grid-column:1/-1;margin:0;padding:22px 14px 9px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font:600 12px Inter,Arial,sans-serif!important;letter-spacing:.01em;color:var(--accent)}
+.tool-list .tool-chip{min-height:58px}
 
 /* 10. Sarvam card: a proper "coming soon". */
 .sarvam-case .case-main h3{font-size:clamp(32px,4.2vw,56px)!important;letter-spacing:-.065em!important;line-height:.95;margin:14px 0 16px!important}

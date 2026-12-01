@@ -7,14 +7,11 @@ import { ThemeToggle } from "../components/ThemeToggle"
 import { Delight } from "../components/Delight"
 import { ToolIcon } from "../components/ToolIcons"
 
-// Grouped by area so related tools sit next to each other as they flow around the heading.
+// Capabilities rather than an exhaustive stack, grouped so related ones sit together.
 const tools = [
-  "Python", "Java", "TypeScript", "Node.js", "Flask", "React", "Next.js", "Angular", "Tailwind CSS",
-  "AWS", "AWS Lambda", "DynamoDB", "Amazon SQS", "Amazon SNS", "CloudWatch", "GCP", "Cloud Functions", "Firebase",
-  "PostgreSQL", "Redis", "Neo4j", "Docker",
-  "LangChain", "LangGraph", "Langfuse", "Google ADK", "RAG", "LLM & agent evals",
-  "Git", "GitHub Actions", "Jenkins", "Spinnaker", "Grafana", "Prometheus",
-  "OAuth 2.0 & JWT", "SAST / DAST",
+  "Python", "Java", "TypeScript", "React & Angular", "APIs & microservices", "Distributed systems",
+  "AWS", "GCP", "Serverless", "Docker", "SQL & NoSQL", "Vector databases",
+  "LangChain & LangGraph", "RAG", "AI agents", "LLM evals & tracing", "CI/CD", "Observability",
 ]
 
 function Work({ brand, years, team, title, copy, stats }: { brand: string; years: string; team: string; title: string; copy: string; stats: string[][] }) {

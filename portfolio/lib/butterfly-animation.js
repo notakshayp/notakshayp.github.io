@@ -13,7 +13,7 @@ export function startButterflies(canvas, frontCanvas) {
     const smallDevice = innerWidth < 700 || navigator.hardwareConcurrency <= 4;
     const frameInterval = 1000 / (smallDevice ? 45 : 60);
     let resizePending = false, pointerPending = false, pointerX = 0, pointerY = 0;
-    const contentSelector = '.rail-copy, .rail nav, .hero-guide h1, .hero-detail p, .manifesto p, .section-title h2, .case-side img, .case-main h3, .case-main > p, .results, .tool-area h2, .tool-intro, .tool-group h4, .project-card, .contact-guide h2, .contact-guide p, .contact-list, .field-guide footer';
+    const contentSelector = '.rail-copy, .rail nav, .hero-guide h1, .hero-detail p, .manifesto p, .section-title h2, .case-side img, .case-main h3, .case-main > p, .results, .tool-area h2, .tool-intro, .project-card, .contact-guide h2, .contact-guide p, .contact-list, .field-guide footer';
     const perchSelector = '.section-title h2, .case-main h3, .case-side img, .results b, .project-card, .tool-chip, .tool-area h2, .contact-guide h2, .manifesto p, .sarvam-case h3';
     const contentBounds = [], visibleObstacles = [], perchSpots = [], chips = [];
     const root = document.documentElement;
@@ -53,7 +53,7 @@ export function startButterflies(canvas, frontCanvas) {
       chips.length = 0;
       document.querySelectorAll('.tool-chip').forEach((element, index) => {
         const r = element.getBoundingClientRect();
-        chips.push({element, index, group: element.dataset.group || '', lastBrush: -Infinity,
+        chips.push({element, index, timer: 0,
           left:r.left + scrollX, right:r.right + scrollX, top:r.top + scrollY, bottom:r.bottom + scrollY});
       });
       updateScrollBounds();
@@ -97,9 +97,9 @@ export function startButterflies(canvas, frontCanvas) {
       approachUntil: 0, perchTilt: 0, landDX: 0, landDY: 0,
       emergeAt: i < 2 ? 1.5 + i * .3 : .8 + Math.random() * 1.1, emerged: false, life: Infinity
     });
-    const butterflies = Array.from({ length: smallDevice ? 7 : 10 }, (_, i) => makeButterfly(i));
+    const butterflies = Array.from({ length: smallDevice ? 4 : 6 }, (_, i) => makeButterfly(i));
     // Visitors roam the whole page and land on headings, logos, numbers and cards.
-    for (let k = 0; k < (smallDevice ? 2 : 4); k++) {
+    for (let k = 0; k < (smallDevice ? 1 : 2); k++) {
       const b = makeButterfly(2 + k);
       Object.assign(b, { role: 'visitor', front: false, size: 6.5 + Math.random() * 2.5, opacity: .9,
         emergeAt: 2.2 + k * .5, nextPerch: 4 + k * 2.5 + Math.random() * 3 });
@@ -160,16 +160,16 @@ export function startButterflies(canvas, frontCanvas) {
       b.wanderY = 45 + Math.random() * Math.max(0, height - 90);
       b.nextWander = now + 4; b.travel = 0; b.checkAt = now + 1.5;
     }
-    function brushChip(chip, now) {
-      if (now - chip.lastBrush < 1.6) return;
-      for (const other of chips) {
-        if (other.group !== chip.group) continue;
-        other.lastBrush = now;
-        setTimeout(() => {
-          if (disposed) return;
-          other.element.classList.remove('brushed'); void other.element.offsetWidth;
-          other.element.classList.add('brushed');
-        }, Math.abs(other.index - chip.index) * 90);
+    // A tool's icon takes on the colour of the butterfly passing over it, then slowly fades back.
+    function brushChips(b, screenX, screenY) {
+      if (!chips.length || frameCount % 2) return;
+      const x = screenX + scrollX, y = screenY + scrollY;
+      for (const chip of chips) {
+        if (x < chip.left - 6 || x > chip.right + 6 || y < chip.top - 6 || y > chip.bottom + 6) continue;
+        chip.element.style.setProperty('--brush', b.bodyColor);
+        chip.element.classList.add('brushed');
+        clearTimeout(chip.timer);
+        chip.timer = setTimeout(() => chip.element.classList.remove('brushed'), 700);
       }
     }
     let glowSprite = null;
@@ -448,7 +448,7 @@ export function startButterflies(canvas, frontCanvas) {
       if (!introBurstDone && now > 1) {
         // A few butterflies lift straight out of the name as it blooms in.
         introBurstDone = true;
-        if (hero.bottom - scrollY > 0) for (let k = 0; k < (smallDevice ? 5 : 9); k++)
+        if (hero.bottom - scrollY > 0) for (let k = 0; k < (smallDevice ? 2 : 4); k++)
           spawnBurst(hero.left - scrollX + Math.random() * hero.width, hero.top - scrollY + hero.height * (.25 + Math.random() * .6), 1, .8);
       }
       for (let k = butterflies.length - 1; k >= 0; k--) if (now > butterflies[k].life) butterflies.splice(k, 1);
@@ -514,6 +514,7 @@ export function startButterflies(canvas, frontCanvas) {
                 const beat = (1 + Math.cos(b.flapPhase)) / 2, flying = .42 + b.wingDepth * .58 * Math.pow(beat, .7);
                 const bask = Math.pow(Math.max(0, Math.sin((now - b.perchedAt) * .9 + b.phase)), 6);
                 const rest = .46 + .04 * Math.sin(now * 1.7 + b.phase) + .48 * bask;
+                brushChips(b, b.x, b.y);
                 drawButterfly(b, b.x, b.y, flying * (1 - settle) + rest * settle, 0, grow, b.opacity, now);
                 continue;
               }
@@ -620,10 +621,7 @@ export function startButterflies(canvas, frontCanvas) {
         const heading = Math.atan2(b.vy, b.vx) + Math.PI / 2;
         b.heading += Math.atan2(Math.sin(heading - b.heading), Math.cos(heading - b.heading)) * Math.min(1, dt * 3);
         const screenX = b.x-(b.role==='hero'?scrollX:0), screenY = b.y-(b.role==='hero'?scrollY:0);
-        if (chips.length && frameCount % 2 === 0) for (const chip of chips) {
-          const cx = screenX + scrollX, cy = screenY + scrollY;
-          if (cx > chip.left - 8 && cx < chip.right + 8 && cy > chip.top - 8 && cy < chip.bottom + 8) brushChip(chip, now);
-        }
+        brushChips(b, screenX, screenY);
         const fleeing = now < b.fleeUntil;
         if (now > b.nextGlide && !fleeing && !zooming) {
           b.glideStart = now; b.glideUntil = now + .35 + Math.random() * .65;
@@ -661,7 +659,7 @@ export function startButterflies(canvas, frontCanvas) {
     return () => {
       disposed = true; controller.abort(); observer.disconnect();
       cancelAnimationFrame(frameId); frameId = 0;
-      watercolorTextures.clear(); wingSprites.clear(); butterflies.length = 0;
+      watercolorTextures.clear(); wingSprites.clear(); butterflies.length = 0; for (const chip of chips) clearTimeout(chip.timer);
       backCtx.clearRect(0,0,width,height); frontCtx.clearRect(0,0,width,height);
     };
 

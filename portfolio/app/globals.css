@@ -141,8 +141,6 @@
 /* 2. The name blooms in: blurry and faint to sharp. */
 .field-guide>.rail::before{animation:name-bloom 2.4s cubic-bezier(.2,.7,.2,1) both!important}
 @keyframes name-bloom{0%{opacity:0;filter:blur(28px) saturate(.2) contrast(.9);transform:translateY(-50%) scale(1.07)}55%{opacity:.85}100%{opacity:.92;filter:blur(0) saturate(.9) contrast(1.05);transform:translateY(-50%) scale(1)}}
-html.blooming .field-guide>.rail::before{animation:name-pulse 1.4s ease-out both!important}
-@keyframes name-pulse{0%{opacity:.92;filter:saturate(.9) contrast(1.05)}30%{opacity:1;filter:saturate(1.6) contrast(1.1) brightness(1.08)}100%{opacity:.92;filter:saturate(.9) contrast(1.05)}}
 
 /* 5. Headings paint in with a soft watercolor wipe; accent words get a brush stroke. */
 .paint{-webkit-mask-image:linear-gradient(90deg,#000 45%,transparent 55%);mask-image:linear-gradient(90deg,#000 45%,transparent 55%);-webkit-mask-size:240% 100%;mask-size:240% 100%;-webkit-mask-position:100% 0;mask-position:100% 0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;filter:blur(3px);opacity:.4;transition:-webkit-mask-position 1.3s cubic-bezier(.3,.6,.2,1),mask-position 1.3s cubic-bezier(.3,.6,.2,1),filter 1s ease .2s,opacity .9s ease}
@@ -157,22 +155,12 @@ html.blooming .field-guide>.rail::before{animation:name-pulse 1.4s ease-out both
 .results b{display:inline-block!important;transform-origin:left bottom}
 .results span{display:flex;flex-direction:column}
 
-/* 4. Hidden bloom: hint and toast. */
-.bloom-hint{opacity:.55;transition:opacity .3s}.bloom-hint:hover{opacity:1}
-.bloom-toast{position:fixed;left:50%;bottom:34px;z-index:20;transform:translateX(-50%);padding:11px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font:600 13px Inter,Arial,sans-serif;letter-spacing:-.01em;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:toast 3.2s ease both;pointer-events:none}
-@keyframes toast{0%{opacity:0;transform:translate(-50%,16px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-8px)}}
-.field-guide>.rail{cursor:default}
-
-/* 9. Tools grouped by what they're for; chips ripple when a butterfly passes. */
-.tool-groups{display:flex;flex-direction:column;border-top:1px solid var(--line)}
-.tool-group{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
-.tool-group h4{margin:0;font:600 12px Inter,Arial,sans-serif!important;color:var(--accent);letter-spacing:.01em}
-.tool-chips{display:flex;flex-wrap:wrap;gap:8px}
-.tool-chip{padding:9px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;font-weight:600;letter-spacing:-.02em;background:var(--bg);transition:background .25s,border-color .25s,transform .25s;cursor:default}
-.tool-chip:hover{border-color:var(--accent);transform:translateY(-2px)}
-.tool-chip.brushed{animation:chip-ripple 1s cubic-bezier(.3,1.4,.5,1)}
-@keyframes chip-ripple{0%{transform:none}30%{transform:translateY(-5px) rotate(-1.5deg);background:color-mix(in srgb,var(--accent) 16%,var(--bg));border-color:var(--accent)}100%{transform:none}}
-@media(max-width:760px){.tool-group{grid-template-columns:1fr;gap:10px}}
+/* Tools: real marks, tinted by whichever butterfly passes over. */
+.tool-chip{cursor:default}
+.tool-chip svg{flex:none;width:22px;height:22px;color:var(--muted);opacity:.85;transition:color 1.4s ease,opacity 1.4s ease}
+.tool-chip.brushed svg{color:var(--brush);opacity:1;transition-duration:.35s}
+.tool-chip:hover svg{color:var(--accent);opacity:1;transition-duration:.3s}
+@media(max-width:760px){.tool-chip svg{width:18px;height:18px}}
 
 /* 10. Sarvam card: a proper "coming soon". */
 .sarvam-case .case-main h3{font-size:clamp(32px,4.2vw,56px)!important;letter-spacing:-.065em!important;line-height:.95;margin:14px 0 16px!important}

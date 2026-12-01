@@ -163,33 +163,6 @@ html.blooming .field-guide>.rail::before{animation:name-pulse 1.4s ease-out both
 @keyframes toast{0%{opacity:0;transform:translate(-50%,16px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-8px)}}
 .field-guide>.rail{cursor:default}
 
-/* 6. Live project previews. */
-.project-preview{height:78px;margin:20px 0 6px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 60%,transparent);position:relative;overflow:hidden}
-.anu-preview{display:flex;flex-direction:column;justify-content:center;padding:10px 14px;gap:8px}
-.anu-preview small{position:absolute;top:9px;left:28px;font:600 10px Inter,Arial,sans-serif!important;color:var(--muted);letter-spacing:.02em}
-.call-dot{position:absolute;top:12px;left:14px;width:7px;height:7px;border-radius:50%;background:#e0604a;animation:call-pulse 1.4s ease-in-out infinite}
-@keyframes call-pulse{50%{box-shadow:0 0 0 5px rgba(224,96,74,.15);opacity:.6}}
-.wave{display:flex;align-items:center;gap:3px;height:34px;margin-top:16px}
-.wave i{flex:1;height:100%;border-radius:2px;background:var(--accent);opacity:.75;transform:scaleY(.15);animation:wave 1.1s ease-in-out infinite alternate}
-@keyframes wave{0%{transform:scaleY(.12)}35%{transform:scaleY(.8)}60%{transform:scaleY(.3)}100%{transform:scaleY(.95)}}
-.rez-preview{display:grid;place-items:center}
-.rez-doc,.rez-site{position:absolute;inset:12px 22%;display:flex;flex-direction:column;gap:6px;justify-content:center}
-.rez-doc{background:var(--bg);border:1px solid var(--line);padding:8px 12px;inset:8px 30%;animation:rez-doc 5s ease-in-out infinite}
-.rez-doc i{display:block;height:4px;border-radius:2px;background:var(--muted);opacity:.45}
-.rez-doc i:first-child{height:6px;background:var(--accent);opacity:.8}
-.rez-site{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;inset:14px 12%;animation:rez-site 5s ease-in-out infinite}
-.rez-site i{display:block;border-radius:4px;background:linear-gradient(160deg,#bccfe7,#d8c5e8);opacity:0;animation:rez-tile 5s ease-in-out infinite}
-.rez-site i:nth-child(2){background:linear-gradient(160deg,#edc7cf,#f1c6af)}.rez-site i:nth-child(3){background:linear-gradient(160deg,#e9d7aa,#c9ddb0)}.rez-site i:nth-child(4){background:linear-gradient(160deg,#9cc7a4,#bccfe7)}
-@keyframes rez-doc{0%,35%{opacity:1;transform:scale(1)}48%,88%{opacity:0;transform:scale(.8) translateY(6px)}100%{opacity:1;transform:scale(1)}}
-@keyframes rez-tile{0%,40%{opacity:0;transform:translateY(10px) scale(.8)}55%,85%{opacity:1;transform:none}95%,100%{opacity:0;transform:translateY(-6px)}}
-.pxl-preview{display:grid;place-items:center;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:7px 7px}
-.pxl-grid{display:grid;grid-template-columns:repeat(10,7px);grid-template-rows:repeat(9,7px)}
-.pxl-grid i{display:block;opacity:0;animation:pxl 6s steps(1,end) infinite}
-@keyframes pxl{0%{opacity:0}1%,80%{opacity:1}100%{opacity:0}}
-.pxl-grid{animation:pxl-float 6s ease-in-out infinite}
-@keyframes pxl-float{0%,55%{transform:none}70%{transform:translateY(-3px) rotate(-3deg)}85%{transform:translateY(1px) rotate(2deg)}}
-.project-card h3{margin-top:14px!important}
-
 /* 9. Tools grouped by what they're for; chips ripple when a butterfly passes. */
 .tool-groups{display:flex;flex-direction:column;border-top:1px solid var(--line)}
 .tool-group{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
@@ -206,15 +179,7 @@ html.blooming .field-guide>.rail::before{animation:name-pulse 1.4s ease-out both
 .sarvam-case .case-main>p:last-child{max-width:520px;font-size:15px;line-height:1.55;color:var(--muted);margin:0}
 .sarvam-now{display:flex;align-items:center;gap:8px;margin:0;font:600 12px Inter,Arial,sans-serif!important;color:var(--accent)}
 .sarvam-now i{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:call-pulse 1.8s ease-in-out infinite}
-
-/* 8. A garden that grows along the edges as you scroll. */
-.garden-edges{position:fixed;inset:0;z-index:0;pointer-events:none}
-.garden-edges svg{position:absolute;top:0;width:70px;height:100%;overflow:visible}
-.garden-left{left:0}.garden-right{right:0;transform:scaleX(-1)}
-.garden-edges .vine{fill:none;stroke:#7fb08f;stroke-width:2;stroke-linecap:round;opacity:.55;stroke-dasharray:1;stroke-dashoffset:1}
-.garden-edges .bud{transform:scale(0);transform-box:fill-box;transform-origin:center;opacity:0;transition:transform .7s cubic-bezier(.3,1.5,.5,1),opacity .5s}
-.garden-edges .bud.open{transform:scale(1);opacity:.85}
-@media(max-width:760px){.garden-edges svg{width:34px;opacity:.7}}
+@keyframes call-pulse{50%{box-shadow:0 0 0 5px rgba(47,125,90,.15);opacity:.6}}
 
 /* 7. Night mode: dusk palette, fireflies (drawn on canvas), visible toggle. */
 .field-guide .rail nav .theme-toggle{display:inline-flex!important;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border-radius:50%;cursor:pointer;transition:transform .3s,border-color .3s}
@@ -224,9 +189,7 @@ html.dark{--bg:#0f1918;--ink:#eef2ea;--muted:#9eaaa3;--line:#2a3936;--panel:#152
 html.dark body{background:#0f1918!important;color:var(--ink)!important}
 html.dark .field-guide .case-side img{filter:brightness(0) invert(.86) sepia(.35) hue-rotate(80deg) saturate(1.6)!important}
 html.dark .field-guide>.rail::before{filter:saturate(.75) brightness(.85)}
-html.dark .garden-edges .vine{stroke:#5f8f73}
-html.dark .garden-edges .bud.open{opacity:.55}
 html.dark .cisco-case{background:var(--panel)}
 body{transition:background-color .6s ease,color .6s ease}
 
-@media(prefers-reduced-motion:reduce){.field-guide>.rail::before{animation:none!important}.wave i,.rez-doc,.rez-site,.rez-site i,.pxl-grid,.pxl-grid i,.call-dot,.sarvam-now i{animation:none!important;opacity:1}.garden-edges .bud{transition:none}}
+@media(prefers-reduced-motion:reduce){.field-guide>.rail::before{animation:none!important}.sarvam-now i{animation:none!important}}

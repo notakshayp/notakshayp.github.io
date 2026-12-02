@@ -71,10 +71,12 @@ export function startButterflies(canvas, frontCanvas) {
     const palettes = ['#d8c5e8', '#edc7cf', '#f1c6af', '#e9d7aa', '#bccfe7', '#2f7d5a'];
     const bodyColors = ['#c1a0dc', '#dfa4b3', '#dfa78b', '#d8bd80', '#98b5da', '#286b4e'];
     const heroCount = smallDevice ? 2 : 8;
-    const butterflies = Array.from({ length: smallDevice ? 6 : 16 }, (_, i) => ({
+    const butterflies = Array.from({ length: smallDevice ? 8 : 18 }, (_, i) => ({
       shape: 1, travel: 0, checkAt: 0, detourUntil: 0,
       role: 'hero', entranceAt: i*.22+Math.random()*.12, arrived: false,
       front: i % 2 === 0, initialized: false,
+      // A few are seen in profile, wings beating above the body.
+      side: i % 3 === 1, facing: 1, pitch: 0,
       target: {x:0, y:0}, avoidance: {x:0, y:0},
       element: i, anchorIndex: -1, anchorUntil: 0,
       drift: .45 + Math.random() * .35,
@@ -83,14 +85,15 @@ export function startButterflies(canvas, frontCanvas) {
       nextWander: 0,
       zoomStart: 0, zoomUntil: 0, zoomX: 0, zoomY: 0,
       vx: 0, vy: 0, angle: i * 2.39996, phase: Math.random() * TAU,
-      flapPhase: Math.random() * TAU, flapRate: 7 + Math.random() * 7,
+      flapPhase: Math.random() * TAU, flapRate: 8 + Math.random() * 4, flapBoost: 1,
       rhythmRate: .35 + Math.random() * .7, wingDepth: .65 + Math.random() * .3,
       nextGlide: 2 + Math.random() * 8, glideStart: 0, glideUntil: 0,
       radius: 95 + (i % 4) * 27, speed: .55 + Math.random() * .6,
-      direction: i % 2 ? 1 : -1, size: 17 + Math.random() * 8,
+      direction: i % 2 ? 1 : -1, size: 10 + Math.random() * 5,
       opacity: .9,
       color: palettes[i % 5],
       bodyColor: bodyColors[i % 5],
+      steerX: 0, steerY: 0, turn: 0, bank: 0,
       heading: 0, fleeUntil: 0, fleeX: 0, fleeY: 0
     }));
     function resize() {
@@ -180,7 +183,8 @@ export function startButterflies(canvas, frontCanvas) {
       ctx.globalAlpha = .16; ctx.strokeStyle = color; ctx.lineWidth = .035; ctx.stroke();
       ctx.restore();
     }
-    function renderWing(ctx, side, size, color, fold, shape) {
+    function renderWing(ctx, side, size, color, fold, shape, part = 'both') {
+      const fore = part !== 'hind', hind = part !== 'fore';
       ctx.save(); ctx.scale(side * fold * size, size);
       ctx.globalAlpha = .72;
       const wash = ctx.createLinearGradient(0, .2, 1.8, -1.5);
@@ -188,7 +192,7 @@ export function startButterflies(canvas, frontCanvas) {
       wash.addColorStop(1, color + '40');
       ctx.fillStyle = wash;
       // Wide, tapered upper wings and soft teardrop lower wings.
-      ctx.beginPath(); ctx.moveTo(0, .12);
+      if (fore) { ctx.beginPath(); ctx.moveTo(0, .12);
       if (shape === 1) {
         ctx.bezierCurveTo(.3, -.8, .85, -1.7, 1.45, -1.65);
         ctx.bezierCurveTo(2, -1.45, 1.98, -.8, 1.76, -.45);
@@ -202,36 +206,49 @@ export function startButterflies(canvas, frontCanvas) {
         ctx.quadraticCurveTo(2.1, -1.96, 1.76, -.45);
       }
       ctx.bezierCurveTo(1.62, .13, .76, .18, 0, .12);
-      ctx.closePath(); ctx.fill(); paintTexture(ctx, color, shape);
-      ctx.beginPath(); ctx.moveTo(0, .13);
+      ctx.closePath(); ctx.fill(); paintTexture(ctx, color, shape); }
+      if (hind) { ctx.beginPath(); ctx.moveTo(0, .13);
       ctx.bezierCurveTo(.58, .04, 1.55, .02, 1.52, .7);
       ctx.bezierCurveTo(1.47, 1.17, 1.06, 1.66, .77, 1.48);
       ctx.bezierCurveTo(.37, 1.22, .14, .53, 0, .13);
-      ctx.closePath(); ctx.fill(); paintTexture(ctx, color, shape);
+      ctx.closePath(); ctx.fill(); paintTexture(ctx, color, shape); }
       // A second translucent wash gives depth without intricate markings.
       ctx.globalAlpha = .24; ctx.fillStyle = color;
-      ctx.beginPath(); ctx.moveTo(.06, .1);
+      if (fore) { ctx.beginPath(); ctx.moveTo(.06, .1);
       ctx.bezierCurveTo(.5, -.72, 1.49, -1.54, 1.73, -1.36);
       ctx.bezierCurveTo(1.91, -.9, 1.58, -.17, 1.1, -.02);
-      ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(.06, .17);
+      ctx.closePath(); ctx.fill(); }
+      if (hind) { ctx.beginPath(); ctx.moveTo(.06, .17);
       ctx.bezierCurveTo(.84, .12, 1.6, .51, 1.18, 1.05);
       ctx.bezierCurveTo(.85, 1.4, .42, .76, .06, .17);
-      ctx.fill(); ctx.restore();
+      ctx.fill(); }
+      ctx.restore();
     }
     // Bake all watercolor work once. Each animation frame draws two small sprites.
     const wingSprites = new Map();
     function prepareWings() {
-      for (const color of palettes) {
+      for (const color of palettes) for (const part of ['fore', 'hind']) {
         const sprite = document.createElement('canvas'); sprite.width = 96; sprite.height = 152;
         const paint = sprite.getContext('2d'); paint.translate(4, 80);
-        renderWing(paint, 1, 40, color, 1, 1);
-        wingSprites.set(color, sprite);
+        renderWing(paint, 1, 40, color, 1, 1, part);
+        wingSprites.set(color + part, sprite);
       }
     }
-    function wing(side, size, color, fold) {
-      ctx.save(); ctx.scale(side * fold * size, size);
-      ctx.drawImage(wingSprites.get(color), -.1, -2, 2.4, 3.8); ctx.restore();
+    // Each wing panel hinges at the body: `fold` is its projected width (cos of its
+    // elevation), `sweep` rotates it forward/back around the shoulder.
+    function wingPanel(side, size, color, part, fold, sweep) {
+      ctx.save(); ctx.rotate(-side * sweep); ctx.scale(side * Math.max(.04, fold) * size, size);
+      ctx.drawImage(wingSprites.get(color + part), -.1, -2, 2.4, 3.8); ctx.restore();
+    }
+    // Profile view: the wing's span points up, scaled by sin(angle above horizontal).
+    function sideWing(size, color, part, lift, sweep) {
+      ctx.save(); ctx.translate(-size * .08, size * .02); ctx.rotate(sweep);
+      ctx.transform(0, -Math.sin(lift) * size * .9, -size * .8, 0, 0, 0);
+      ctx.drawImage(wingSprites.get(color + part), -.1, -2, 2.4, 3.8); ctx.restore();
+    }
+    function wing(side, size, color, foreFold, hindFold, sweep) {
+      wingPanel(side, size, color, 'hind', hindFold, sweep * -.6);
+      wingPanel(side, size, color, 'fore', foreFold, sweep);
     }
     function measureAccentCompanions() {
       for (const [element, companion] of accentCompanions) {
@@ -276,7 +293,8 @@ export function startButterflies(canvas, frontCanvas) {
       }
     }
     function drawAccentCompanions(now, dt) {
-      const sprite=wingSprites.get('#2f7d5a');
+      const foreSprite=wingSprites.get('#2f7d5afore'), hindSprite=wingSprites.get('#2f7d5ahind');
+      if(!foreSprite || !hindSprite) return;
       for(const c of accentCompanions.values()) {
         const paint=c.context;
         if(!paint || c.bottom-scrollY<0 || c.top-scrollY>height) continue;
@@ -313,16 +331,20 @@ export function startButterflies(canvas, frontCanvas) {
         c.vx+=(desiredX-c.vx)*blend;c.vy+=(desiredY-c.vy)*blend;
         c.x+=c.vx*dt;c.y+=c.vy*dt;
         const heading=Math.atan2(c.vy,c.vx)+Math.PI/2;
-        c.heading+=Math.atan2(Math.sin(heading-c.heading),Math.cos(heading-c.heading))*Math.min(1,dt*6);
+        const turnRate=Math.atan2(Math.sin(heading-c.heading),Math.cos(heading-c.heading))*3.5*Math.min(1,Math.hypot(c.vx,c.vy)/40);
+        c.heading+=Math.max(-3.2,Math.min(3.2,turnRate))*dt;
         c.flapPhase=(c.flapPhase+dt*c.flapRate*(1+.12*Math.sin(now*.8+c.phase))*(fleeing?1.6:1))%TAU;
-        const fold=.46+.48*Math.pow((1+Math.cos(c.flapPhase))/2,.7);
-        const glow=(1+Math.cos(c.flapPhase))/2;
+        // Same hinged wingbeat as the main butterflies; the hindwing trails the forewing.
+        const warped=c.flapPhase+.35*Math.sin(c.flapPhase);
+        const foreFold=Math.cos(.12+1.15*(1+Math.cos(warped))/2);
+        const hindFold=Math.cos(.12+1.15*(1+Math.cos(warped-.55))/2);
+        const glow=foreFold;
         clearLayer(paint,c.canvas);
         paint.save();paint.translate(c.x,c.y);paint.rotate(c.heading);paint.globalAlpha=.78;
         // Butterfly-shaped glow: shadow follows the wing sprite, not a circle.
         paint.shadowColor='#2f7d5a40';paint.shadowBlur=3+glow*4;paint.shadowOffsetY=0;
-        for(const side of [-1,1]) {
-          paint.save();paint.scale(side*fold*6,6);
+        for(const side of [-1,1]) for(const [sprite,fold] of [[hindSprite,hindFold],[foreSprite,foreFold]]) {
+          paint.save();paint.scale(side*Math.max(.04,fold)*6,6);
           paint.drawImage(sprite,-.1,-2,2.4,3.8);paint.restore();
         }
         paint.shadowColor='transparent';paint.shadowBlur=0;paint.shadowOffsetY=0;
@@ -516,36 +538,59 @@ export function startButterflies(canvas, frontCanvas) {
         const desiredSpeed = Math.hypot(desiredX,desiredY);
         const desiredLimit = (b.arrived?145:230)+250*zoom;
         if (desiredSpeed > desiredLimit) { desiredX *= desiredLimit/desiredSpeed; desiredY *= desiredLimit/desiredSpeed; }
-        const response = following ? 2.4 : 3.5;
-        let ax = (desiredX - b.vx) * (response + 4 * zoom);
-        let ay = (desiredY - b.vy) * (response + 4 * zoom);
+        // Ease the steering goal so new targets bend the path instead of jerking it.
+        const urgent = now < b.fleeUntil || zoom > 0;
+        const ease = 1 - Math.exp(-dt * (urgent ? 9 : 2.6));
+        b.steerX += (desiredX - b.steerX) * ease; b.steerY += (desiredY - b.steerY) * ease;
+        const response = following ? 1.9 : 2.4;
+        let ax = (b.steerX - b.vx) * (response + 4 * zoom);
+        let ay = (b.steerY - b.vy) * (response + 4 * zoom);
         ax += Math.sin(now * 3 + b.phase) * 35;
         ay += Math.cos(now * 2.5 + b.phase) * 35;
         if (now < b.fleeUntil) { ax += b.fleeX * 1200; ay += b.fleeY * 1200; }
         const damping = Math.exp(-.8 * dt);
+        const previousVx = b.vx, previousVy = b.vy, previousSpeed = Math.hypot(b.vx, b.vy);
         b.vx = (b.vx + ax * dt) * damping; b.vy = (b.vy + ay * dt) * damping;
+        // Cap the turn rate: butterflies arc through turns and slow down for tight ones.
+        if (previousSpeed > 25 && now >= b.fleeUntil) {
+          const from = Math.atan2(previousVy, previousVx);
+          const turn = Math.atan2(Math.sin(Math.atan2(b.vy, b.vx) - from), Math.cos(Math.atan2(b.vy, b.vx) - from));
+          const maxTurn = (2.4 + 3 * zoom) * dt;
+          if (Math.abs(turn) > maxTurn) {
+            const angle = from + Math.sign(turn) * maxTurn;
+            const brake = 1 - (1 - Math.max(0, Math.cos(turn))) * Math.min(1, dt * 3);
+            const s = Math.hypot(b.vx, b.vy) * brake;
+            b.vx = Math.cos(angle) * s; b.vy = Math.sin(angle) * s;
+          }
+        }
         const speed = Math.hypot(b.vx, b.vy), limit = now < b.fleeUntil ? 360 : 220 + 200 * zoom;
         if (speed > limit) { b.vx *= limit / speed; b.vy *= limit / speed; }
         b.x += b.vx * dt; b.y += b.vy * dt;
         // Hard edge clamp with wingspan margin: centres never get closer
         // than a full wing to the guide/canvas corners, so wings never clip.
+        // They slide along the edge rather than bouncing, so steering curves them away.
         {
           const edge = b.size * 2 + 8;
           const minX = hero.flightLeft + edge, maxX = hero.flightRight - edge;
           const minY = hero.flightTop + edge, maxY = hero.flightBottom - edge;
-          if (b.x < minX) { b.x = minX; b.vx = Math.abs(b.vx) * 0.6; }
-          if (b.x > maxX) { b.x = maxX; b.vx = -Math.abs(b.vx) * 0.6; }
-          if (b.y < minY) { b.y = minY; b.vy = Math.abs(b.vy) * 0.6; }
-          if (b.y > maxY) { b.y = maxY; b.vy = -Math.abs(b.vy) * 0.6; }
+          if (b.x < minX) { b.x = minX; b.vx = Math.max(0, b.vx); }
+          if (b.x > maxX) { b.x = maxX; b.vx = Math.min(0, b.vx); }
+          if (b.y < minY) { b.y = minY; b.vy = Math.max(0, b.vy); }
+          if (b.y > maxY) { b.y = maxY; b.vy = Math.min(0, b.vy); }
         }
+        // Turn the body smoothly; when hovering slowly, hold the current heading.
+        const flightSpeed = Math.hypot(b.vx, b.vy);
         const heading = Math.atan2(b.vy, b.vx) + Math.PI / 2;
-        b.heading += Math.atan2(Math.sin(heading - b.heading), Math.cos(heading - b.heading)) * Math.min(1, dt * 5);
+        const headingError = Math.atan2(Math.sin(heading - b.heading), Math.cos(heading - b.heading));
+        const headingRate = Math.max(-3.2, Math.min(3.2, headingError * 3.5 * Math.min(1, flightSpeed / 70)));
+        b.heading += headingRate * dt;
+        b.turn += (headingRate - b.turn) * Math.min(1, dt * 4);
         const edgePad = b.size * 2 + 8;
         const cssW = Math.max(1, hero.flightRight - hero.flightLeft + 60);
         const screenX = Math.max(edgePad, Math.min(cssW - edgePad, b.x - heroOriginX));
         const screenY = b.y - heroOriginY;
         ctx = b.front ? frontCtx : backCtx;
-        ctx.save(); ctx.translate(screenX,screenY); ctx.rotate(b.heading);
+        ctx.save(); ctx.translate(screenX,screenY); if (!b.side) ctx.rotate(b.heading);
         ctx.globalAlpha = b.opacity;
         const fleeing = now < b.fleeUntil;
         if (now > b.nextGlide && !fleeing && !zooming) {
@@ -554,26 +599,82 @@ export function startButterflies(canvas, frontCanvas) {
         }
         const rhythm = 1 + .16 * Math.sin(now * b.rhythmRate + b.phase)
           + .06 * Math.sin(now * 2.1 + b.phase * 2);
-        const flightEffort = Math.min(1, Math.hypot(b.vx, b.vy) / 150);
-        b.flapPhase = (b.flapPhase + dt * b.flapRate * rhythm *
-          (fleeing ? 1.65 : 1 + flightEffort * .15 + zoom * .7)) % TAU;
-        const beat = (1 + Math.cos(b.flapPhase)) / 2;
-        // Unequal opening/closing speeds, with occasional open-wing glides.
-        const flapping = .42 + b.wingDepth * .58 * Math.pow(beat, .7);
-        const glideBlend = !fleeing && !zooming && now < b.glideUntil ? Math.min(1,
-          (now - b.glideStart) / .16, (b.glideUntil - now) / .16) : 0;
-        const fold = flapping * (1 - glideBlend) + .88 * glideBlend;
-        const asymmetry = .025 * Math.sin(now * 1.5 + b.phase);
+        const flightEffort = Math.min(1, flightSpeed / 150);
+        // Ease the wingbeat tempo instead of jumping when fleeing or zooming.
+        const boost = fleeing ? 1.55 : 1 + flightEffort * .15 + zoom * .6;
+        b.flapBoost += (boost - b.flapBoost) * Math.min(1, dt * 5);
+        b.flapPhase = (b.flapPhase + dt * b.flapRate * rhythm * b.flapBoost) % TAU;
+        // Wings rotate about the body: elevation 0 = flat open, ~80deg = nearly
+        // clapped together over the back. Projected width is cos(elevation), so
+        // they linger open and whip through the closed position, like real wings.
+        const warped = b.flapPhase + .35 * Math.sin(b.flapPhase);
+        const elevation = phase => .12 + 1.3 * b.wingDepth * (1 - Math.cos(phase)) / 2;
+        // The hindwing trails the forewing, so the wing flexes instead of moving as one plate.
+        const foreLift = elevation(warped + Math.PI), hindLift = elevation(warped + Math.PI - .55);
+        const glideRaw = !fleeing && !zooming && now < b.glideUntil ? Math.min(1,
+          (now - b.glideStart) / .3, (b.glideUntil - now) / .3) : 0;
+        const glideBlend = glideRaw * glideRaw * (3 - 2 * glideRaw);
+        const glideLift = .45;
+        const foreFold = Math.cos(foreLift * (1 - glideBlend) + glideLift * glideBlend);
+        const hindFold = Math.cos(hindLift * (1 - glideBlend) + (glideLift + .08) * glideBlend);
+        // Forewings sweep forward on the downstroke and back on the upstroke.
+        const sweep = .13 * Math.sin(warped) * (1 - glideBlend);
+        // Bank into turns: the inner wing tucks slightly.
+        b.bank += (Math.max(-.12, Math.min(.12, b.turn * .05)) - b.bank) * Math.min(1, dt * 6);
+        const asymmetry = .025 * Math.sin(now * 1.5 + b.phase) + b.bank;
+        // Each downstroke lifts the body a touch.
+        ctx.translate(0, -Math.sin(warped) * b.size * .08);
+        if (b.side) {
+          // Turn around by swinging through a narrow head-on view, never by flipping.
+          if (Math.abs(b.vx) > 15) b.facing += (Math.sign(b.vx) - b.facing) * Math.min(1, dt * 3.5);
+          const pitchGoal = Math.max(-.35, Math.min(.35, Math.atan2(b.vy, Math.abs(b.vx) + 30) * .6));
+          b.pitch += (pitchGoal - b.pitch) * Math.min(1, dt * 3);
+          const facing = Math.sign(b.facing || 1) * Math.max(.18, Math.abs(b.facing));
+          ctx.rotate(b.pitch * Math.sign(facing)); ctx.scale(facing, 1);
+          // Gliding in profile: wings held in a raised V rather than flat (a thin line).
+          const liftOf = raw => (raw * 1.15 - .2) * (1 - glideBlend) + .95 * glideBlend;
+          const fore = liftOf(foreLift), hind = liftOf(hindLift);
+          const s = b.size, sideSweep = -.18 * Math.sin(warped) * (1 - glideBlend);
+          // Far wings sit slightly behind and fainter, peeking past the near pair.
+          ctx.globalAlpha = b.opacity * .55;
+          sideWing(s, b.color, 'hind', hind + .1, sideSweep * .5 + .08);
+          sideWing(s, b.color, 'fore', fore + .1, sideSweep + .08);
+          ctx.globalAlpha = b.opacity;
+          ctx.fillStyle = b.bodyColor; ctx.strokeStyle = b.bodyColor;
+          ctx.beginPath(); ctx.ellipse(-s * .12, s * .02, s * .46, s * .085, 0, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.arc(s * .38, -s * .02, s * .1, 0, TAU); ctx.fill();
+          const sway = .05 * Math.sin(warped - 1);
+          ctx.lineWidth = Math.max(.5, s * .035); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(s * .42, -s * .08);
+          ctx.quadraticCurveTo(s * .6, -s * .35, s * (.78 + sway), -s * (.5 - sway)); ctx.stroke();
+          ctx.globalAlpha = b.opacity * .92;
+          sideWing(s, b.color, 'hind', hind, sideSweep * .5);
+          sideWing(s, b.color, 'fore', fore, sideSweep);
+          ctx.restore(); continue;
+        }
+        // Wings tilted toward edge-on show denser pigment.
+        ctx.globalAlpha = b.opacity * Math.min(1, .82 + .3 * (1 - foreFold));
         // Butterfly-shaped glow: the shadow follows the wing silhouette.
         // Keep it very subtle (low alpha) and let it breathe slightly with the flap.
         ctx.shadowColor = b.color + '33';
-        ctx.shadowBlur = 3 + beat * 4;
+        ctx.shadowBlur = 3 + foreFold * 4;
         ctx.shadowOffsetY = 0;
-        wing(-1, b.size, b.color, fold * (1 + asymmetry), b.shape);
-        wing(1, b.size, b.color, fold * (1 - asymmetry), b.shape);
+        wing(-1, b.size, b.color, foreFold * (1 + asymmetry), hindFold * (1 + asymmetry), sweep);
+        wing(1, b.size, b.color, foreFold * (1 - asymmetry), hindFold * (1 - asymmetry), sweep);
         ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-        ctx.fillStyle = b.bodyColor;
+        ctx.globalAlpha = b.opacity;
+        ctx.fillStyle = b.bodyColor; ctx.strokeStyle = b.bodyColor;
         ctx.beginPath(); ctx.ellipse(0, b.size * .12, b.size * .07, b.size * .4, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -b.size * .32, b.size * .085, 0, TAU); ctx.fill();
+        // Antennae sway gently with the wingbeat.
+        const sway = .04 * Math.sin(warped - 1);
+        ctx.lineWidth = Math.max(.5, b.size * .035); ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-b.size * .03, -b.size * .36);
+        ctx.quadraticCurveTo(-b.size * .1, -b.size * .6, -b.size * (.22 + sway), -b.size * .78);
+        ctx.moveTo(b.size * .03, -b.size * .36);
+        ctx.quadraticCurveTo(b.size * .1, -b.size * .6, b.size * (.22 + sway), -b.size * .78);
+        ctx.stroke();
         ctx.restore();
       }
       drawAccentCompanions(now,dt);

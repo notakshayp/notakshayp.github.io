@@ -57,6 +57,8 @@ export function startButterflies(canvas, frontCanvas) {
       shape: 1, travel: 0, checkAt: 0, detourUntil: 0,
       role: i === 0 ? 'cursor' : i === 1 ? 'shy' : 'hero',
       front: i >= 2 && i % 2 === 0, initialized: false,
+      // A few are seen in profile, wings beating above the body.
+      side: i >= 2 && i % 3 === 0, facing: 1, pitch: 0,
       target: {x:0, y:0}, avoidance: {x:0, y:0},
       element: i, anchorIndex: -1, anchorUntil: 0,
       drift: .45 + Math.random() * .35,
@@ -210,6 +212,12 @@ export function startButterflies(canvas, frontCanvas) {
     // elevation), `sweep` rotates it forward/back around the shoulder.
     function wingPanel(side, size, color, part, fold, sweep) {
       ctx.save(); ctx.rotate(-side * sweep); ctx.scale(side * Math.max(.04, fold) * size, size);
+      ctx.drawImage(wingSprites.get(color + part), -.1, -2, 2.4, 3.8); ctx.restore();
+    }
+    // Profile view: the wing's span points up, scaled by sin(angle above horizontal).
+    function sideWing(size, color, part, lift, sweep) {
+      ctx.save(); ctx.translate(-size * .08, size * .02); ctx.rotate(sweep);
+      ctx.transform(0, -Math.sin(lift) * size * .9, -size * .8, 0, 0, 0);
       ctx.drawImage(wingSprites.get(color + part), -.1, -2, 2.4, 3.8); ctx.restore();
     }
     function wing(side, size, color, foreFold, hindFold, sweep) {
@@ -461,7 +469,7 @@ export function startButterflies(canvas, frontCanvas) {
         b.turn += (headingRate - b.turn) * Math.min(1, dt * 4);
         const screenX = b.x-(b.role==='hero'?scrollX:0), screenY = b.y-(b.role==='hero'?scrollY:0);
         ctx = b.front ? frontCtx : backCtx;
-        ctx.save(); ctx.translate(screenX,screenY); ctx.rotate(b.heading);
+        ctx.save(); ctx.translate(screenX,screenY); if (!b.side) ctx.rotate(b.heading);
         ctx.globalAlpha = b.opacity;
         const fleeing = now < b.fleeUntil;
         if (now > b.nextGlide && !fleeing && !zooming) {
@@ -495,6 +503,34 @@ export function startButterflies(canvas, frontCanvas) {
         const asymmetry = .025 * Math.sin(now * 1.5 + b.phase) + b.bank;
         // Each downstroke lifts the body a touch.
         ctx.translate(0, -Math.sin(warped) * b.size * .08);
+        if (b.side) {
+          // Turn around by swinging through a narrow head-on view, never by flipping.
+          if (Math.abs(b.vx) > 15) b.facing += (Math.sign(b.vx) - b.facing) * Math.min(1, dt * 3.5);
+          const pitchGoal = Math.max(-.35, Math.min(.35, Math.atan2(b.vy, Math.abs(b.vx) + 30) * .6));
+          b.pitch += (pitchGoal - b.pitch) * Math.min(1, dt * 3);
+          const facing = Math.sign(b.facing || 1) * Math.max(.18, Math.abs(b.facing));
+          ctx.rotate(b.pitch * Math.sign(facing)); ctx.scale(facing, 1);
+          // Gliding in profile: wings held in a raised V rather than flat (a thin line).
+          const liftOf = raw => (raw * 1.15 - .2) * (1 - glideBlend) + .95 * glideBlend;
+          const fore = liftOf(foreLift), hind = liftOf(hindLift);
+          const s = b.size, sideSweep = -.18 * Math.sin(warped) * (1 - glideBlend);
+          // Far wings sit slightly behind and fainter, peeking past the near pair.
+          ctx.globalAlpha = b.opacity * .55;
+          sideWing(s, b.color, 'hind', hind + .1, sideSweep * .5 + .08);
+          sideWing(s, b.color, 'fore', fore + .1, sideSweep + .08);
+          ctx.globalAlpha = b.opacity;
+          ctx.fillStyle = b.bodyColor; ctx.strokeStyle = b.bodyColor;
+          ctx.beginPath(); ctx.ellipse(-s * .12, s * .02, s * .46, s * .085, 0, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.arc(s * .38, -s * .02, s * .1, 0, TAU); ctx.fill();
+          const sway = .05 * Math.sin(warped - 1);
+          ctx.lineWidth = Math.max(.5, s * .035); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(s * .42, -s * .08);
+          ctx.quadraticCurveTo(s * .6, -s * .35, s * (.78 + sway), -s * (.5 - sway)); ctx.stroke();
+          ctx.globalAlpha = b.opacity * .92;
+          sideWing(s, b.color, 'hind', hind, sideSweep * .5);
+          sideWing(s, b.color, 'fore', fore, sideSweep);
+          ctx.restore(); continue;
+        }
         // Wings tilted toward edge-on show denser pigment.
         ctx.globalAlpha = b.opacity * Math.min(1, .82 + .3 * (1 - foreFold));
         wing(-1, b.size, b.color, foreFold * (1 + asymmetry), hindFold * (1 + asymmetry), sweep);

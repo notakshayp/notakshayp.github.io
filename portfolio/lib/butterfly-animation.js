@@ -53,7 +53,7 @@ export function startButterflies(canvas, frontCanvas) {
     const pointer = { x: 0, y: 0, vx: 0, vy: 0, lastMove: -Infinity, active: false, touch: false, expiresAt: Infinity };
     const palettes = ['#d8c5e8', '#edc7cf', '#f1c6af', '#e9d7aa', '#bccfe7', '#2f7d5a'];
     const bodyColors = ['#c1a0dc', '#dfa4b3', '#dfa78b', '#d8bd80', '#98b5da', '#286b4e'];
-    const butterflies = Array.from({ length: smallDevice ? 7 : 10 }, (_, i) => ({
+    const butterflies = Array.from({ length: smallDevice ? 9 : 13 }, (_, i) => ({
       shape: 1, travel: 0, checkAt: 0, detourUntil: 0,
       role: i === 0 ? 'cursor' : i === 1 ? 'shy' : 'hero',
       front: i >= 2 && i % 2 === 0, initialized: false,
@@ -65,14 +65,15 @@ export function startButterflies(canvas, frontCanvas) {
       nextWander: 0,
       zoomStart: 0, zoomUntil: 0, zoomX: 0, zoomY: 0,
       vx: 0, vy: 0, angle: i * 2.39996, phase: Math.random() * TAU,
-      flapPhase: Math.random() * TAU, flapRate: 7 + Math.random() * 7,
+      flapPhase: Math.random() * TAU, flapRate: 8 + Math.random() * 4, flapBoost: 1,
       rhythmRate: .35 + Math.random() * .7, wingDepth: .65 + Math.random() * .3,
       nextGlide: 2 + Math.random() * 8, glideStart: 0, glideUntil: 0,
       radius: 95 + (i % 4) * 27, speed: .35 + Math.random() * .4,
-      direction: i % 2 ? 1 : -1, size: i === 0 ? (smallDevice ? 22 : 28) : i === 1 ? (smallDevice ? 16 : 20) : 8 + Math.random() * 4,
+      direction: i % 2 ? 1 : -1, size: i === 0 ? (smallDevice ? 16 : 20) : i === 1 ? (smallDevice ? 12 : 15) : 5.5 + Math.random() * 3,
       opacity: i === 0 ? .48 : i === 1 ? .36 : .85,
       color: i < 2 ? palettes[5] : palettes[(i-2) % 5],
       bodyColor: i < 2 ? bodyColors[5] : bodyColors[(i-2) % 5],
+      steerX: 0, steerY: 0, turn: 0, bank: 0,
       heading: 0, fleeUntil: 0, fleeX: 0, fleeY: 0
     }));
     function resize() {
@@ -414,20 +415,42 @@ export function startButterflies(canvas, frontCanvas) {
         const desiredSpeed = Math.hypot(desiredX,desiredY);
         const desiredLimit = (following ? 115 : b.role === 'shy' ? 210 : 145) + 250 * zoom;
         if (desiredSpeed > desiredLimit) { desiredX *= desiredLimit/desiredSpeed; desiredY *= desiredLimit/desiredSpeed; }
-        const response = following ? 2.4 : 3.5;
-        let ax = (desiredX - b.vx) * (response + 4 * zoom);
-        let ay = (desiredY - b.vy) * (response + 4 * zoom);
+        // Ease the steering goal so new targets bend the path instead of jerking it.
+        const urgent = now < b.fleeUntil || zoom > 0;
+        const ease = 1 - Math.exp(-dt * (urgent ? 9 : 2.6));
+        b.steerX += (desiredX - b.steerX) * ease; b.steerY += (desiredY - b.steerY) * ease;
+        const response = following ? 1.9 : 2.4;
+        let ax = (b.steerX - b.vx) * (response + 4 * zoom);
+        let ay = (b.steerY - b.vy) * (response + 4 * zoom);
         ax += Math.sin(now * 3 + b.phase) * 35;
         ay += Math.cos(now * 2.5 + b.phase) * 35;
         if (now < b.fleeUntil) { ax += b.fleeX * 1200; ay += b.fleeY * 1200; }
         const damping = Math.exp(-.8 * dt);
+        const previousVx = b.vx, previousVy = b.vy, previousSpeed = Math.hypot(b.vx, b.vy);
         b.vx = (b.vx + ax * dt) * damping; b.vy = (b.vy + ay * dt) * damping;
+        // Cap the turn rate: butterflies arc through turns and slow down for tight ones.
+        if (previousSpeed > 25 && now >= b.fleeUntil) {
+          const from = Math.atan2(previousVy, previousVx);
+          const turn = Math.atan2(Math.sin(Math.atan2(b.vy, b.vx) - from), Math.cos(Math.atan2(b.vy, b.vx) - from));
+          const maxTurn = (2.4 + 3 * zoom) * dt;
+          if (Math.abs(turn) > maxTurn) {
+            const angle = from + Math.sign(turn) * maxTurn;
+            const brake = 1 - (1 - Math.max(0, Math.cos(turn))) * Math.min(1, dt * 3);
+            const s = Math.hypot(b.vx, b.vy) * brake;
+            b.vx = Math.cos(angle) * s; b.vy = Math.sin(angle) * s;
+          }
+        }
         const speed = Math.hypot(b.vx, b.vy), limit = now < b.fleeUntil ? 360 : 220 + 200 * zoom;
         if (speed > limit) { b.vx *= limit / speed; b.vy *= limit / speed; }
         b.x += b.vx * dt; b.y += b.vy * dt;
         // No collision snapping: positions always follow their continuous velocity.
+        // Turn the body smoothly; when hovering slowly, hold the current heading.
+        const flightSpeed = Math.hypot(b.vx, b.vy);
         const heading = Math.atan2(b.vy, b.vx) + Math.PI / 2;
-        b.heading += Math.atan2(Math.sin(heading - b.heading), Math.cos(heading - b.heading)) * Math.min(1, dt * 5);
+        const headingError = Math.atan2(Math.sin(heading - b.heading), Math.cos(heading - b.heading));
+        const headingRate = Math.max(-3.2, Math.min(3.2, headingError * 3.5 * Math.min(1, flightSpeed / 70)));
+        b.heading += headingRate * dt;
+        b.turn += (headingRate - b.turn) * Math.min(1, dt * 4);
         const screenX = b.x-(b.role==='hero'?scrollX:0), screenY = b.y-(b.role==='hero'?scrollY:0);
         ctx = b.front ? frontCtx : backCtx;
         ctx.save(); ctx.translate(screenX,screenY); ctx.rotate(b.heading);
@@ -439,16 +462,24 @@ export function startButterflies(canvas, frontCanvas) {
         }
         const rhythm = 1 + .16 * Math.sin(now * b.rhythmRate + b.phase)
           + .06 * Math.sin(now * 2.1 + b.phase * 2);
-        const flightEffort = Math.min(1, Math.hypot(b.vx, b.vy) / 150);
-        b.flapPhase = (b.flapPhase + dt * b.flapRate * rhythm *
-          (fleeing ? 1.65 : 1 + flightEffort * .15 + zoom * .7)) % TAU;
-        const beat = (1 + Math.cos(b.flapPhase)) / 2;
-        // Unequal opening/closing speeds, with occasional open-wing glides.
-        const flapping = .42 + b.wingDepth * .58 * Math.pow(beat, .7);
-        const glideBlend = !fleeing && !zooming && now < b.glideUntil ? Math.min(1,
-          (now - b.glideStart) / .16, (b.glideUntil - now) / .16) : 0;
+        const flightEffort = Math.min(1, flightSpeed / 150);
+        // Ease the wingbeat tempo instead of jumping when fleeing or zooming.
+        const boost = fleeing ? 1.55 : 1 + flightEffort * .15 + zoom * .6;
+        b.flapBoost += (boost - b.flapBoost) * Math.min(1, dt * 5);
+        b.flapPhase = (b.flapPhase + dt * b.flapRate * rhythm * b.flapBoost) % TAU;
+        // A smooth warped sine: quicker downstroke, slower recovery, no snap at the ends.
+        const warped = b.flapPhase + .35 * Math.sin(b.flapPhase);
+        const beat = (1 + Math.cos(warped)) / 2;
+        const flapping = .38 + b.wingDepth * .62 * beat;
+        const glideRaw = !fleeing && !zooming && now < b.glideUntil ? Math.min(1,
+          (now - b.glideStart) / .3, (b.glideUntil - now) / .3) : 0;
+        const glideBlend = glideRaw * glideRaw * (3 - 2 * glideRaw);
         const fold = flapping * (1 - glideBlend) + .88 * glideBlend;
-        const asymmetry = .025 * Math.sin(now * 1.5 + b.phase);
+        // Bank into turns: the inner wing tucks slightly.
+        b.bank += (Math.max(-.12, Math.min(.12, b.turn * .05)) - b.bank) * Math.min(1, dt * 6);
+        const asymmetry = .025 * Math.sin(now * 1.5 + b.phase) + b.bank;
+        // Each downstroke lifts the body a touch.
+        ctx.translate(0, -Math.sin(warped) * b.size * .08);
         wing(-1, b.size, b.color, fold * (1 + asymmetry), b.shape);
         wing(1, b.size, b.color, fold * (1 - asymmetry), b.shape);
         ctx.fillStyle = b.bodyColor;

@@ -4,6 +4,7 @@ import { Butterflies } from "../components/Butterflies"
 import { Blackjack } from "../components/Blackjack"
 import { ArrowUpRight, Github, Linkedin, Mail, MapPin } from "lucide-react"
 import { ThemeToggle } from "../components/ThemeToggle"
+import { Manifesto } from "../components/Manifesto"
 
 const skillGroups = [
   { category: "Cloud & infrastructure", items: ["AWS", "GCP", "Firebase", "Docker"] },
@@ -37,7 +38,7 @@ export default function Home() {
     <Blackjack />
     <header className="rail"><div className="rail-copy"><b>akshay</b></div><nav><a href="#work">work</a><a href="#tools">tools</a><a href="#projects">projects</a><a href="#contact">contact</a><button type="button" className="bj-nav-link" onClick={() => window.dispatchEvent(new Event("open-blackjack"))}>blackjack</button><ThemeToggle /></nav></header>
     <section id="top" className="hero-guide"><h1>I build dependable<br />software for messy<br />real world work.</h1><div className="hero-detail"><p>Systems, AI workflows, and products that make a complicated day feel a little simpler.</p></div></section>
-    <section className="manifesto"><p>Clear ownership. Useful automation. Calm systems.</p></section>
+    <Manifesto />
     <section id="work" className="work-area">
       <div className="section-title"><h2>A few things<br />I’ve worked on.</h2></div>
       <Work brand="amazon" years="May 2025 — Sept 2026" team="SDE 2 · Amazon Business (MarTech) · HYD" title="Making marketing review faster and more consistent." copy="I led a global service that checks campaign content before it goes live. It combines clear business rules with an AI reviewer, so teams spend less time on repeat checks and more time making good work." stats={[["50%", "less review time"], ["70%", "fewer iterations"], ["90%+", "agreement with reviewers"]]} />

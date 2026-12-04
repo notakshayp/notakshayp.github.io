@@ -152,6 +152,7 @@ html, body { overflow-x: clip; }
 /* Keep project identities visually equal, while reserving motion for real brand marks. */
 .project-card .project-mark{width:54px;height:54px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:color-mix(in srgb,var(--panel) 72%,transparent);color:var(--accent);margin-bottom:19px}
 .project-card .project-mark img{width:30px;height:30px;margin:0;object-fit:contain;object-position:center}
+.dark .project-card .project-mark img[src$="tripppin.svg"]{filter:invert(1) hue-rotate(180deg)}
 .project-card .project-mark .anu-mark{margin:0;font-size:18px;line-height:1;letter-spacing:-.1em}
 .project-card .project-mark .anu-mark span{color:var(--accent)}
 .project-card>p{letter-spacing:.02em;text-transform:uppercase;font-size:11px!important}

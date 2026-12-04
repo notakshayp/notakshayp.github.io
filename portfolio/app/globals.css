@@ -291,3 +291,10 @@ body,.manifesto,.case,.project-card,.project-cards a,.skills-table,.theme-toggle
 
 .bj-actions--solo{grid-template-columns:1fr}
 .bj-actions--solo .bj-btn{min-height:52px;font-size:13px;letter-spacing:.12em}
+
+/* the manifesto inks in as it scrolls; a pen underlines the last line */
+.ink-word{transition:opacity .25s linear}
+.ink-last{position:relative;display:inline-block;white-space:nowrap}
+.ink-pen{position:absolute;left:-2%;bottom:-.32em;width:104%;height:.42em;overflow:visible;pointer-events:none}
+.ink-pen path{fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:1 1;transition:stroke-dashoffset .12s linear}
+.manifesto .ink-word:before,.manifesto .ink-last:before{content:none!important}

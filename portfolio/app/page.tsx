@@ -52,9 +52,9 @@ export default function Home() {
     <section id="projects" className="side-projects">
       <div className="section-title"><h2>Things I’ve made<br />for fun and learning.</h2></div>
       <div className="project-cards">
-        <Project name="Aranya" icon="/projects/aranya.svg" url="https://aranya-notakshayp.web.app/" title="Grow a 3D tree from a single seed." tech="Three.js · WebGL · procedural art" />
-        <Project name="RAKT" icon="/projects/rakt.svg" url="https://rakt-engine.notakshayp554218.chatgpt.site/" title="A game engine for players and AI agents." tech="Blood · Metal · open source" />
-        <Project name="Veyra" icon="/projects/veyra.svg" title="A horror game on a procedurally generated island." tech="Built on RAKT · in development" />
+        <Project name="Aranya" icon="/projects/aranya.svg" url="https://aranya.notakshayp.in/" title="Grow a 3D tree from a single seed." tech="Three.js · WebGL · procedural art" />
+        <Project name="RAKT" icon="/projects/rakt.svg" url="https://rakt.notakshayp.in/" title="A game engine for players and AI agents." tech="Blood · Metal · open source" />
+        <Project name="Veyra" icon="/projects/veyra.svg" url="https://veyra.notakshayp.in/" title="A horror game on a procedurally generated island." tech="Built on RAKT · in development" />
         <Project name="Tripppin" icon="/projects/tripppin.svg" url="https://trippp.in" title="An operating system you talk to." tech="Rust · Alpine Linux · local AI" />
       </div>
     </section>
